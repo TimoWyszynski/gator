@@ -11,10 +11,6 @@ import (
 )
 
 func handlerLogin(s *state, cmd command) error {
-	if cmd.args == nil {
-		return errors.New("missing username")
-	}
-
 	if len(cmd.args) != 1 {
 		return errors.New("to many usernames")
 	}
@@ -37,10 +33,6 @@ func handlerLogin(s *state, cmd command) error {
 }
 
 func handlerRegister(s *state, cmd command) error {
-	if cmd.args == nil {
-		return errors.New("missing username")
-	}
-
 	if len(cmd.args) != 1 {
 		return errors.New("to many usernames")
 	}
@@ -148,6 +140,27 @@ func handlerAddFeed(s *state, cmd command) error {
 	fmt.Printf("* Namr: %s\n", feed.Name)
 	fmt.Printf("* URL: %s\n", feed.Url)
 	fmt.Printf("* User ID: %v\n", feed.UserID)
+
+	return nil
+}
+
+func handlerFeeds(s *state, cmd command) error {
+	if len(cmd.args) != 0 {
+		return errors.New("no arguments needed")
+	}
+
+	feeds, err := s.db.GetFeedsByUser(context.Background())
+
+	if err != nil {
+		return err
+	}
+
+	for _, feed := range feeds {
+		fmt.Printf("* Name: %s\n", feed.Name)
+		fmt.Printf("* URL: %s\n", feed.Url)
+		fmt.Printf("* User: %s\n", feed.Name_2)
+		fmt.Println("-----")
+	}
 
 	return nil
 }
