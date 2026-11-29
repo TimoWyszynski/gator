@@ -45,14 +45,14 @@ func handlerRegister(s *state, cmd command) error {
 		return errors.New("to many usernames")
 	}
 
-	db := database.CreateUserParams{
+	dbUser := database.CreateUserParams{
 		ID:        uuid.New(),
 		Name:      cmd.args[0],
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
 
-	user, err := s.db.CreateUser(context.Background(), db)
+	user, err := s.db.CreateUser(context.Background(), dbUser)
 
 	if err != nil {
 		return err
@@ -115,5 +115,39 @@ func handlerAgg(s *state, cmd command) error {
 	}
 
 	fmt.Println(feed_ptr)
+	return nil
+}
+
+func handlerAddFeed(s *state, cmd command) error {
+	if len(cmd.args) != 2 {
+		return errors.New("missing arguments (name, url)")
+	}
+
+	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+
+	if err != nil {
+		return err
+	}
+
+	dbFeed := database.CreateFeedParams{
+		ID:        uuid.New(),
+		Name:      cmd.args[0],
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Url:       cmd.args[1],
+		UserID:    currentUser.ID,
+	}
+
+	feed, err := s.db.CreateFeed(context.Background(), dbFeed)
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("* ID: %v\n", feed.ID)
+	fmt.Printf("* Namr: %s\n", feed.Name)
+	fmt.Printf("* URL: %s\n", feed.Url)
+	fmt.Printf("* User ID: %v\n", feed.UserID)
+
 	return nil
 }
