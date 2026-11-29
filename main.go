@@ -30,6 +30,8 @@ func main() {
 	newCommands.register("login", handlerLogin)
 	newCommands.register("register", handlerRegister)
 	newCommands.register("reset", handlerReset)
+	newCommands.register("users", handlerUsers)
+	newCommands.register("agg", handlerAgg)
 
 	cliArgs := os.Args[1:]
 
