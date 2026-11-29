@@ -29,10 +29,11 @@ func main() {
 
 	newCommands.register("login", handlerLogin)
 	newCommands.register("register", handlerRegister)
+	newCommands.register("reset", handlerReset)
 
 	cliArgs := os.Args[1:]
 
-	if len(cliArgs) < 2 {
+	if len(cliArgs) < 1 {
 		log.Fatal("Not enough cli arguments provided")
 	}
 

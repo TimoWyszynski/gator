@@ -66,3 +66,17 @@ func handlerRegister(s *state, cmd command) error {
 
 	return nil
 }
+
+func handlerReset(s *state, cmd command) error {
+	if len(cmd.args) != 0 {
+		return errors.New("to many arguments")
+	}
+
+	err := s.db.ResetUsers(context.Background())
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
