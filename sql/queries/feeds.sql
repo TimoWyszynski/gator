@@ -5,3 +5,6 @@ RETURNING *;
 
 -- name: GetFeedsByUser :many
 SELECT feeds.name, feeds.url, users.name FROM feeds INNER JOIN users ON feeds.user_id = users.id;
+
+-- name: GetFeedIDByURL :one
+SELECT feeds.id FROM feeds WHERE url = $1;
