@@ -110,15 +110,9 @@ func handlerAgg(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 2 {
 		return errors.New("missing arguments (name, url)")
-	}
-
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-
-	if err != nil {
-		return err
 	}
 
 	dbFeed := database.CreateFeedParams{
@@ -127,7 +121,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Url:       cmd.args[1],
-		UserID:    currentUser.ID,
+		UserID:    user.ID,
 	}
 
 	feed, err := s.db.CreateFeed(context.Background(), dbFeed)
@@ -140,7 +134,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    currentUser.ID,
+		UserID:    user.ID,
 		FeedID:    feed.ID,
 	}
 
@@ -179,15 +173,9 @@ func handlerFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 1 {
 		return errors.New("to many url's")
-	}
-
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-
-	if err != nil {
-		return err
 	}
 
 	currentFeedID, err := s.db.GetFeedIDByURL(context.Background(), cmd.args[0])
@@ -200,7 +188,7 @@ func handlerFollow(s *state, cmd command) error {
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    currentUser.ID,
+		UserID:    user.ID,
 		FeedID:    currentFeedID,
 	}
 
@@ -216,18 +204,12 @@ func handlerFollow(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error {
+func handlerFollowing(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 0 {
 		return errors.New("no arguments needed")
 	}
 
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-
-	if err != nil {
-		return nil
-	}
-
-	feedsFollows, err := s.db.GetFeedFollowsForUser(context.Background(), currentUser.ID)
+	feedsFollows, err := s.db.GetFeedFollowsForUser(context.Background(), user.ID)
 
 	if err != nil {
 		return nil
@@ -238,4 +220,41 @@ func handlerFollowing(s *state, cmd command) error {
 	}
 
 	return nil
+}
+
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.args) != 1 {
+		return errors.New("to many url's")
+	}
+
+	currentFeedID, err := s.db.GetFeedIDByURL(context.Background(), cmd.args[0])
+
+	if err != nil {
+		return err
+	}
+
+	delFeedFollow := database.DeleteFeedFollowParams{
+		UserID: user.ID,
+		FeedID: currentFeedID,
+	}
+
+	err = s.db.DeleteFeedFollow(context.Background(), delFeedFollow)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) error) func(*state, command) error {
+	return func(s *state, cmd command) error {
+		currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+
+		if err != nil {
+			return nil
+		}
+
+		return handler(s, cmd, currentUser)
+	}
 }
