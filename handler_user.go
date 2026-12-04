@@ -96,18 +96,22 @@ func handlerUsers(s *state, cmd command) error {
 }
 
 func handlerAgg(s *state, cmd command) error {
-	if len(cmd.args) != 0 {
-		return errors.New("don't need url")
+	if len(cmd.args) != 1 {
+		return errors.New("need time between reps")
 	}
 
-	feed_ptr, err := fetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
+	timeBetweenRequests, err := time.ParseDuration(cmd.args[0])
 
 	if err != nil {
 		return err
 	}
 
-	fmt.Println(feed_ptr)
-	return nil
+	fmt.Printf("collecting feeds every %v\n", timeBetweenRequests)
+
+	ticker := time.NewTicker(timeBetweenRequests)
+	for ; ; <-ticker.C {
+		scrapeFeeds(s)
+	}
 }
 
 func handlerAddFeed(s *state, cmd command, user database.User) error {
@@ -257,4 +261,30 @@ func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) 
 
 		return handler(s, cmd, currentUser)
 	}
+}
+
+func scrapeFeeds(s *state) error {
+	feed, err := s.db.GetNextFeedToFetch(context.Background())
+
+	if err != nil {
+		return err
+	}
+
+	err = s.db.MarkFeedFetched(context.Background(), feed.ID)
+
+	if err != nil {
+		return err
+	}
+
+	fetchedFeed, err := fetchFeed(context.Background(), feed.Url)
+
+	if err != nil {
+		return err
+	}
+
+	for _, item := range fetchedFeed.Channel.Item {
+		fmt.Println(item.Title)
+	}
+
+	return nil
 }
