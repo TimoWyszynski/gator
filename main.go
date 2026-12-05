@@ -37,6 +37,7 @@ func main() {
 	newCommands.register("follow", middlewareLoggedIn(handlerFollow))
 	newCommands.register("following", middlewareLoggedIn(handlerFollowing))
 	newCommands.register("unfollow", middlewareLoggedIn(handlerUnfollow))
+	newCommands.register("browse", middlewareLoggedIn(handlerBrowse))
 
 	cliArgs := os.Args[1:]
 
